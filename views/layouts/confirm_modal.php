@@ -1,4 +1,3 @@
-<!-- Modal Xác nhận kiểu Information -->
 <div class="modal fade" id="infoConfirmModal" tabindex="-1" aria-labelledby="infoConfirmModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content border-0 shadow">

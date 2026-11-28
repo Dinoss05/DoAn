@@ -7,7 +7,6 @@
         <h3 class="mb-0"><?= Validator::e($lesson['title']) ?></h3>
     </div>
     <div class="card-body fs-6 lh-lg">
-        <!-- Nội dung bài học hỗ trợ định dạng HTML từ Admin CMS -->
         <?= $lesson['content'] ?>
     </div>
     <div class="card-footer bg-white py-3 d-flex justify-content-between align-items-center">

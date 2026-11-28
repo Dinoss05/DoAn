@@ -4,24 +4,28 @@ require_once 'models/Course.php';
 require_once 'models/Lesson.php';
 require_once 'models/Question.php';
 
-class CourseController extends Controller {
+class CourseController extends Controller
+{
     private $courseModel;
     private $lessonModel;
     private $questionModel;
 
-    public function __construct() {
+    public function __construct()
+    {
         $this->courseModel = new Course();
         $this->lessonModel = new Lesson();
         $this->questionModel = new Question();
     }
 
-    public function home() {
+    public function home()
+    {
         $userId = $_SESSION['user']['user_id'] ?? null;
         $courses = $this->courseModel->getAllWithProgress($userId);
         $this->render('student/home', ['courses' => $courses]);
     }
 
-    public function detail() {
+    public function detail()
+    {
         $this->requireLogin();
         $courseId = (int)($_GET['id'] ?? 0);
         $course = $this->courseModel->findById($courseId);
@@ -31,7 +35,8 @@ class CourseController extends Controller {
         $this->render('student/course_detail', ['course' => $course, 'lessons' => $lessons]);
     }
 
-    public function lesson() {
+    public function lesson()
+    {
         $this->requireLogin();
         $lessonId = (int)($_GET['id'] ?? 0);
         $lesson = $this->lessonModel->findById($lessonId);
@@ -45,8 +50,8 @@ class CourseController extends Controller {
         ]);
     }
 
-    // Bài luyện tập cuối bài học (Có hướng dẫn, từ vựng, gợi ý; không đếm giờ)
-    public function quiz() {
+    public function quiz()
+    {
         $this->requireLogin();
         $lessonId = (int)($_GET['id'] ?? 0);
         $lesson = $this->lessonModel->findById($lessonId);
@@ -54,7 +59,14 @@ class CourseController extends Controller {
         if (!$lesson || empty($questions)) die("Bài luyện tập không khả dụng cho bài học này.");
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-            $this->gradeAndRender($questions, 'Luyện tập: ' . $lesson['title'], $lessonId, $lesson['course_id'], true);
+            $this->gradeAndRender(
+                $questions,
+                'Luyện tập: ' . $lesson['title'],
+                $lessonId,
+                $lesson['course_id'],
+                true,
+                'practice'
+            );
             return;
         }
 
@@ -67,16 +79,16 @@ class CourseController extends Controller {
         ]);
     }
 
-    // Trang danh sách Đề kiểm tra & Lịch sử điểm
-    public function exams() {
+    public function exams()
+    {
         $this->requireLogin();
-        $courses = $this->courseModel->getAllWithProgress();
+        $courses = $this->courseModel->getAllWithProgress($_SESSION['user']['user_id']);
         $history = $this->questionModel->getUserHistory($_SESSION['user']['user_id']);
         $this->render('student/exams', ['courses' => $courses, 'history' => $history]);
     }
 
-    // Bài kiểm tra đánh giá & áp dụng kiến thức (Có đồng hồ đếm ngược, không hiện gợi ý/từ vựng hỗ trợ)
-    public function takeExam() {
+    public function takeExam()
+    {
         $this->requireLogin();
         $courseId = (int)($_GET['course_id'] ?? 0);
 
@@ -85,20 +97,22 @@ class CourseController extends Controller {
             if (!$course) die("Đề kiểm tra không tồn tại.");
             $questions = $this->questionModel->getExamByCourse($courseId, 15);
             $title = "Bài kiểm tra áp dụng: " . $course['title'];
-            $duration = 600; // 10 phút
+            $duration = 600;
         } else {
             $questions = $this->questionModel->getExamRandomAll(20);
             $title = "Bài kiểm tra tổng hợp kiến thức (20 câu)";
-            $duration = 900; // 15 phút
+            $duration = 900;
         }
 
         if (empty($questions)) die("Chưa có đủ câu hỏi kiểm tra cho mục này.");
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $examQuestions = $_SESSION['current_exam_questions'] ?? $questions;
-            $firstLessonId = $examQuestions[0]['lesson_id'];
+            $recordLessonId = ($courseId > 0 && !empty($examQuestions[0]['lesson_id']))
+                ? (int)$examQuestions[0]['lesson_id']
+                : null;
             unset($_SESSION['current_exam_questions']);
-            $this->gradeAndRender($examQuestions, $title, $firstLessonId, $courseId, false);
+            $this->gradeAndRender($examQuestions, $title, $recordLessonId, $courseId, false, 'exam');
             return;
         }
 
@@ -112,8 +126,8 @@ class CourseController extends Controller {
         ]);
     }
 
-    // Hàm dùng chung chấm điểm & xuất kết quả
-    private function gradeAndRender($questions, $title, $lessonId, $courseId, $markLessonCompleted) {
+    private function gradeAndRender($questions, $title, $lessonId, $courseId, $markLessonCompleted, $attemptType = 'practice')
+    {
         $selected = $_POST['answers'] ?? [];
         $total = count($questions);
         $correctCount = 0;
@@ -132,10 +146,10 @@ class CourseController extends Controller {
             ];
         }
 
-        $score = round(($correctCount / $total) * 10, 2);
+        $score = $total > 0 ? round(($correctCount / $total) * 10, 2) : 0;
         $userId = $_SESSION['user']['user_id'];
 
-        $this->questionModel->saveTestResult($userId, $lessonId, $score, $total);
+        $this->questionModel->saveTestResult($userId, $lessonId, $score, $total, $attemptType, $title);
         if ($markLessonCompleted) {
             $this->lessonModel->markProgress($userId, $lessonId, 'completed');
         }

@@ -39,7 +39,7 @@ class User {
 
     // Cho Admin
     public function getAll() {
-        return $this->db->query("SELECT user_id, username, full_name, role, status, created_at FROM users ORDER BY created_at DESC")->fetchAll();
+        return $this->db->query("SELECT user_id, username, full_name, role, status, created_at FROM users")->fetchAll();
     }
 
     public function toggleStatus($userId, $status) {

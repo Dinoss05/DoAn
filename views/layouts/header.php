@@ -1,4 +1,3 @@
-<!-- views/layouts/header.php -->
 <!DOCTYPE html>
 <html lang="vi">
 
@@ -68,7 +67,7 @@
                     <li class="nav-item"><a class="nav-link" href="index.php?route=home">Khóa học</a></li>
                     <li class="nav-item"><a class="nav-link" href="index.php?route=exams">Bài kiểm tra</a></li>
                     <?php if (isset($_SESSION['user']) && $_SESSION['user']['role'] === 'admin'): ?>
-                        <li class="nav-item"><a class="nav-link text-warning fw-bold" href="index.php?route=admin">Quản trị CMS</a></li>
+                        <li class="nav-item"><a class="nav-link text-warning fw-bold" href="index.php?route=admin">Quản lý Dữ liệu</a></li>
                     <?php endif; ?>
                 </ul>
                 <ul class="navbar-nav align-items-lg-center gap-2 mt-2 mt-lg-0">
@@ -76,7 +75,6 @@
                         <?php
                         $fullName = Validator::e($_SESSION['user']['full_name']);
                         $username = Validator::e($_SESSION['user']['username']);
-                        // Ảnh mặc định tạo theo tên (không cần tải file ảnh), hoặc đổi thành đường dẫn ảnh local như 'assets/img/avatar.png'
                         $avatarUrl = "https://ui-avatars.com/api/?name=" . urlencode($_SESSION['user']['full_name']) . "&background=0d6efd&color=fff&bold=true";
                         ?>
                         <li class="nav-item">

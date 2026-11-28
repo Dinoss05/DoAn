@@ -1,7 +1,6 @@
 <h3 class="mb-4">Khu vực Bài kiểm tra & Đánh giá năng lực</h3>
 
 <div class="row g-4 mb-5">
-    <!-- Đề tổng hợp ngẫu nhiên -->
     <div class="col-md-6">
         <div class="card border-primary shadow-sm h-100">
             <div class="card-body">
@@ -13,19 +12,18 @@
         </div>
     </div>
 
-    <!-- Đề kiểm tra theo từng khóa học -->
     <?php foreach ($courses as $c): ?>
-    <div class="col-md-6">
-        <div class="card shadow-sm h-100">
-            <div class="card-body">
-                <span class="badge bg-warning text-dark mb-2">10 Phút • Tối đa 15 Câu</span>
-                <span class="badge bg-info text-dark mb-2"><?= Validator::e($c['level']) ?></span>
-                <h5 class="card-title">Kiểm tra: <?= Validator::e($c['title']) ?></h5>
-                <p class="card-text text-muted"><?= Validator::e($c['description']) ?></p>
-                <a href="index.php?route=take_exam&course_id=<?= $c['course_id'] ?>" class="btn btn-outline-primary">Làm bài kiểm tra</a>
+        <div class="col-md-6">
+            <div class="card shadow-sm h-100">
+                <div class="card-body">
+                    <span class="badge bg-warning text-dark mb-2">10 Phút • Tối đa 15 Câu</span>
+                    <span class="badge bg-info text-dark mb-2"><?= Validator::e($c['level']) ?></span>
+                    <h5 class="card-title">Kiểm tra: <?= Validator::e($c['title']) ?></h5>
+                    <p class="card-text text-muted"><?= Validator::e($c['description']) ?></p>
+                    <a href="index.php?route=take_exam&course_id=<?= $c['course_id'] ?>" class="btn btn-outline-primary">Làm bài kiểm tra</a>
+                </div>
             </div>
         </div>
-    </div>
     <?php endforeach; ?>
 </div>
 
@@ -44,16 +42,43 @@
             </thead>
             <tbody>
                 <?php if (empty($history)): ?>
-                    <tr><td colspan="5" class="text-center text-muted py-3">Bạn chưa thực hiện bài kiểm tra nào.</td></tr>
+                    <tr>
+                        <td colspan="5" class="text-center text-muted py-3">Bạn chưa thực hiện bài kiểm tra nào.</td>
+                    </tr>
                 <?php else: ?>
                     <?php foreach ($history as $h): ?>
-                    <tr>
-                        <td><?= Validator::e($h['course_title']) ?></td>
-                        <td class="fw-semibold"><?= Validator::e($h['lesson_title']) ?></td>
-                        <td><span class="badge bg-<?= $h['score'] >= 5 ? 'success' : 'danger' ?> fs-6"><?= number_format($h['score'], 2) ?> / 10</span></td>
-                        <td><?= $h['total_questions'] ?> câu</td>
-                        <td><?= $h['completed_at'] ?></td>
-                    </tr>
+                        <?php
+                        $isExam = (($h['attempt_type'] ?? 'practice') === 'exam');
+                        $isGeneralExam = empty($h['course_title']) && $isExam;
+
+                        $courseLabel = $isGeneralExam
+                            ? 'Tổng Hợp Kiến Thức'
+                            : ($h['course_title'] ?? 'Không xác định');
+
+                        $typeBadge = $isExam
+                            ? '<span class="badge bg-primary me-1">Bài kiểm tra</span>'
+                            : '<span class="badge bg-secondary me-1">Bài luyện tập</span>';
+
+                        $contentLabel = !empty($h['exam_title'])
+                            ? $h['exam_title']
+                            : ($isExam ? 'Bài kiểm tra áp dụng kiến thức khóa học' : 'Luyện tập: ' . ($h['lesson_title'] ?? ''));
+                        ?>
+                        <tr>
+                            <td>
+                                <?php if ($isGeneralExam): ?>
+                                    <span><?= Validator::e($courseLabel) ?></span>
+                                <?php else: ?>
+                                    <?= Validator::e($courseLabel) ?>
+                                <?php endif; ?>
+                            </td>
+                            <td class="fw-semibold">
+                                <?= $typeBadge ?>
+                                <?= Validator::e($contentLabel) ?>
+                            </td>
+                            <td><span class="badge bg-<?= $h['score'] >= 5 ? 'success' : 'danger' ?> fs-6"><?= number_format($h['score'], 2) ?> / 10</span></td>
+                            <td><?= (int)$h['total_questions'] ?> câu</td>
+                            <td><?= Validator::e($h['completed_at']) ?></td>
+                        </tr>
                     <?php endforeach; ?>
                 <?php endif; ?>
             </tbody>
